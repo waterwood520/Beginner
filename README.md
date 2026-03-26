@@ -1,0 +1,186 @@
+# Ops RAG Minimal
+
+一个面向 `Linux / Oracle / Data Guard` 运维知识场景的最小版 RAG 项目。
+
+这个项目的目标不是做一个“花哨的 Agent 展示”，而是先把一条真实、可运行、可验证、可继续扩展的知识库问答链路打扎实：
+
+- 脱敏文档导入
+- 标题感知切片
+- 真实 embedding
+- 本地向量检索
+- grounded answer 输出
+- 最小评测集回归
+- 本地可视化演示页
+
+## 项目亮点
+
+- `隐私优先`
+  只使用脱敏后的运维资料进入知识库，原始资料和个人学习材料不进入公开仓库。
+- `真实检索链路`
+  使用 `FastEmbed + Qdrant`，不是占位 embedding，也不是假向量库。
+- `默认 grounded answer`
+  默认基于检索证据返回答案，并附带引用来源，方便演示可解释性。
+- `自带最小评测`
+  内置 retrieval eval 数据集，可以跑回归，不只是展示一个 demo。
+- `本地可视化`
+  提供 Streamlit 单页演示，便于课程展示、面试讲解和项目答辩。
+
+## 当前范围
+
+当前公开版本已经包含：
+
+1. 文档导入、清洗、切片、建索引
+2. 真实 embedding 与本地持久化检索
+3. grounded answer 输出
+4. retrieval eval 回归
+5. 本地可视化页面
+
+当前还未纳入默认范围：
+
+- 多轮会话
+- 多 Agent 编排
+- hybrid search / rerank 深度优化
+- answer-level 自动评测
+- 真实远程 LLM 的默认启用
+
+## 项目结构
+
+```text
+RAG/
+|-- README.md
+|-- requirements.txt
+|-- pyproject.toml
+|-- run_demo.ps1
+|-- app/
+|   |-- api/
+|   |-- eval/
+|   |-- generation/
+|   |-- ingest/
+|   |-- prompts/
+|   |-- retrieval/
+|   `-- ui/
+|-- data/
+|   |-- eval/
+|   `-- sanitized/
+`-- docs/
+```
+
+## 快速开始
+
+### 1. 创建并激活虚拟环境
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+如果 PowerShell 阻止脚本执行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 2. 安装依赖
+
+二选一即可：
+
+```powershell
+python -m pip install -U pip
+python -m pip install -r requirements.txt
+```
+
+或：
+
+```powershell
+python -m pip install -U pip
+python -m pip install -e .
+```
+
+### 3. 构建本地索引
+
+```powershell
+python -m app.cli ingest --pretty
+```
+
+### 4. 运行问答
+
+```powershell
+python -m app.cli ask "如果要开启 ARCHIVELOG 最小步骤是什么" --pretty
+python -m app.cli ask "Recovery Catalog 是不是必须" --pretty
+python -m app.cli ask "前端首屏加载慢怎么优化" --pretty
+```
+
+### 5. 运行检索评测
+
+```powershell
+python -m app.cli eval-retrieval --pretty
+```
+
+### 6. 启动本地演示页
+
+```powershell
+.\run_demo.ps1
+```
+
+或：
+
+```powershell
+python -m streamlit run app/ui/streamlit_app.py
+```
+
+## 推荐演示顺序
+
+1. 先重建索引
+2. 演示一个操作型问题
+3. 演示一个概念型问题
+4. 演示一个越界拒答问题
+5. 运行评测，证明项目具备最小可验证性
+
+更详细的说明见：
+
+- [快速开始说明](docs/quickstart_cn.md)
+- [公开演示手册](docs/demo_cn.md)
+
+## 评测集
+
+当前仓库包含一个最小版 retrieval eval 数据集：
+
+- 路径：`data/eval/retrieval_eval_v1.jsonl`
+- 覆盖：
+  - Linux 运维问题
+  - Oracle 备份恢复问题
+  - Data Guard 问题
+  - 越界拒答问题
+
+## 公开数据说明
+
+仓库中保留的是可公开展示的脱敏数据与演示样本。
+
+不会进入公开仓库的内容包括：
+
+- 个人学习资料
+- 未脱敏原始文档
+- 个人简历
+- 内部过程文档
+- 本地索引、缓存、日志等运行产物
+
+## 文档导航
+
+- [docs/README.md](docs/README.md)
+- [docs/quickstart_cn.md](docs/quickstart_cn.md)
+- [docs/demo_cn.md](docs/demo_cn.md)
+- [docs/open_source_release_cn.md](docs/open_source_release_cn.md)
+
+## 已知限制
+
+- Qdrant 本地目录模式不适合多个独立进程并发访问
+- 当前评测集仍属于最小规模回归，不是完整 benchmark
+- 真实远程 LLM 生成能力在公开仓库中默认关闭
+
+## 后续可扩展方向
+
+1. 接入真实模型服务，形成完整 retrieval + generation 闭环
+2. 扩展评测集并加入 answer-level eval
+3. 增加 rerank / hybrid search
+4. 继续演进到运维 Agent
