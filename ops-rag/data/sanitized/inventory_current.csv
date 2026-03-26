@@ -1,0 +1,4 @@
+file_name,topic,source_type,sensitivity_checked,sanitized_by,status,notes
+linux/linux_ops_baseline_v1.md,linux,manual_note+official,yes,codex,ready,"由学习清单1重构，删除真实IP、主机名、图片链接，补充systemd/journal/firewalld/chrony边界"
+oracle_backup_recovery/oracle_backup_recovery_baseline_v1.md,oracle_backup_recovery,manual_note+official,yes,codex,ready,"由学习清单2重构，校正ORACLE_SID/Recovery Catalog/归档模式表达"
+dataguard/dataguard_baseline_v1.md,dataguard,manual_note+official,yes,codex,ready,"由学习清单1和2中DG内容重构，校正ARCHIVELOG前提、SRL规则、Broker定位"

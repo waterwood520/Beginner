@@ -1,0 +1,2 @@
+qdrant-client[fastembed]>=1.14.2,<2.0.0
+streamlit>=1.55.0,<2.0.0
