@@ -11,6 +11,8 @@ requires-python = ">=3.10"
 dependencies = [
     "qdrant-client[fastembed]>=1.14.2,<2.0.0",
     "streamlit>=1.55.0,<2.0.0",
+    "openai>=1.75.0,<2.0.0",
+    "python-dotenv>=1.0.1,<2.0.0",
 ]
 
 [tool.setuptools.packages.find]

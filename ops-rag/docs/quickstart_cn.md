@@ -54,6 +54,9 @@ python -m app.cli ask "前端首屏加载慢怎么优化" --pretty
 
 ```powershell
 python -m app.cli eval-retrieval --pretty
+python -m app.cli eval-retrieval --retrieval-mode dense --pretty
+python -m app.cli eval-retrieval --retrieval-mode hybrid --pretty
+python -m app.cli compare-retrieval --pretty
 ```
 
 ## 7. 打开可视化页面
@@ -67,3 +70,36 @@ python -m app.cli eval-retrieval --pretty
 ```powershell
 python -m streamlit run app/ui/streamlit_app.py
 ```
+
+## 8. 可选：开启真实大模型回答
+
+项目默认使用 `extractive`，如果你想接入自己的 OpenAI-compatible 模型服务：
+
+1. 复制模板
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. 编辑 `.env`
+
+```env
+RAG_GENERATION_PROVIDER=openai_compatible
+RAG_GENERATION_MODEL=qwen3-max
+RAG_GENERATION_API_BASE=https://dashscope.aliyuncs.com/compatible-mode/v1
+DASHSCOPE_API_KEY=请填写你自己的密钥
+RAG_GENERATION_ENABLE_THINKING=true
+```
+
+3. 重新执行问答
+
+```powershell
+python -m app.cli ask "Recovery Catalog 是不是必须" --pretty
+```
+
+## 9. 推荐检查点
+
+- `eval-retrieval` 默认会跑 `data/eval/retrieval_eval_v2.jsonl`
+- 当前 `v2` 题集共 `53` 条样本
+- 如果本地 Qdrant 正被别的进程占用，评测会自动退化为快照只读搜索
+- 不要把真实密钥提交到仓库；`.env` 默认已忽略

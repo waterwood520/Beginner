@@ -6,6 +6,8 @@
 
 - [快速开始](quickstart_cn.md)
 - [公开演示手册](demo_cn.md)
+- [模型接入说明](generation_setup_cn.md)
+- [检索调优说明](retrieval_tuning_v12_cn.md)
 - [开源发布说明](open_source_release_cn.md)
 
 以下内容已经从公开层移出：

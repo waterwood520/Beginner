@@ -15,6 +15,8 @@
 - 原始学习清单
 - 未脱敏资料
 - 个人简历
+- `.env`
+- 真实 API Key
 - 内部过程文档
 
 ### 2. `.gitignore` 是否已经生效
@@ -23,6 +25,7 @@
 
 - `己知/`
 - `学习/`
+- `.env`
 - `data/raw_private/`
 - `vector_store/`
 - `.cache/`
@@ -58,6 +61,7 @@
 python -m app.cli ingest --pretty
 python -m app.cli ask "如果要开启 ARCHIVELOG 最小步骤是什么" --pretty
 python -m app.cli eval-retrieval --pretty
+python -m app.cli compare-retrieval --pretty
 ```
 
 如果要演示页面，再跑：

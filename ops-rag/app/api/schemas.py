@@ -9,6 +9,7 @@ class AnswerReference:
     title_path: str
     score: float
     chunk_id: str
+    preview: str = ""
 
 
 @dataclass

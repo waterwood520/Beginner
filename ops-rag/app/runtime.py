@@ -34,9 +34,11 @@ def build_ingest_pipeline() -> IngestPipeline:
     )
 
 
-def build_retrieval_service() -> RetrievalService:
+def build_retrieval_service(
+    retrieval_config: RetrievalConfig | None = None,
+) -> RetrievalService:
     embedding_config = EmbeddingConfig()
-    retrieval_config = RetrievalConfig()
+    effective_retrieval_config = retrieval_config or RetrievalConfig()
     vector_store_config = VectorStoreConfig()
 
     store = QdrantVectorStore(
@@ -47,16 +49,21 @@ def build_retrieval_service() -> RetrievalService:
     return RetrievalService(
         store=store,
         embedding_provider=provider,
-        score_threshold=retrieval_config.score_threshold,
-        candidate_pool_size=retrieval_config.candidate_pool_size,
-        candidate_pool_multiplier=retrieval_config.candidate_pool_multiplier,
+        retrieval_mode=effective_retrieval_config.retrieval_mode,
+        score_threshold=effective_retrieval_config.score_threshold,
+        candidate_pool_size=effective_retrieval_config.candidate_pool_size,
+        candidate_pool_multiplier=effective_retrieval_config.candidate_pool_multiplier,
+        lexical_candidate_limit=effective_retrieval_config.lexical_candidate_limit,
+        lexical_candidate_min_score=effective_retrieval_config.lexical_candidate_min_score,
     )
 
 
-def build_knowledge_base_service() -> KnowledgeBaseService:
+def build_knowledge_base_service(
+    retrieval_config: RetrievalConfig | None = None,
+) -> KnowledgeBaseService:
     return KnowledgeBaseService(
         ingest_pipeline=build_ingest_pipeline(),
-        retrieval_service=build_retrieval_service(),
+        retrieval_service=build_retrieval_service(retrieval_config=retrieval_config),
         answer_generator=build_answer_generator(GenerationConfig()),
     )
 
@@ -105,5 +112,7 @@ def build_answer_generator(config: GenerationConfig):
         max_tokens=config.max_tokens,
         timeout_seconds=config.timeout_seconds,
         fallback_generator=fallback,
+        enable_thinking=config.enable_thinking,
+        extra_body_json=config.extra_body_json,
         strict=config.strict,
     )

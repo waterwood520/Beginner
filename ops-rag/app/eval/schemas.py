@@ -51,6 +51,7 @@ class RetrievalEvalCaseResult:
     case_id: str
     question: str
     expected_behavior: str
+    tags: list[str]
     retrieved: bool
     reference_count: int
     top1_topic: str | None = None
@@ -58,6 +59,9 @@ class RetrievalEvalCaseResult:
     topk_source_hit: bool | None = None
     title_keyword_hit: bool | None = None
     content_keyword_hit: bool | None = None
+    top1_score: float | None = None
+    top2_score: float | None = None
+    top2_gap: float | None = None
     passed: bool = False
     failure_reasons: list[str] = field(default_factory=list)
     references: list[EvalReferenceSummary] = field(default_factory=list)
@@ -67,6 +71,7 @@ class RetrievalEvalCaseResult:
             "case_id": self.case_id,
             "question": self.question,
             "expected_behavior": self.expected_behavior,
+            "tags": list(self.tags),
             "retrieved": self.retrieved,
             "reference_count": self.reference_count,
             "top1_topic": self.top1_topic,
@@ -74,6 +79,9 @@ class RetrievalEvalCaseResult:
             "topk_source_hit": self.topk_source_hit,
             "title_keyword_hit": self.title_keyword_hit,
             "content_keyword_hit": self.content_keyword_hit,
+            "top1_score": self.top1_score,
+            "top2_score": self.top2_score,
+            "top2_gap": self.top2_gap,
             "passed": self.passed,
             "failure_reasons": list(self.failure_reasons),
             "references": [asdict(reference) for reference in self.references],
@@ -95,6 +103,12 @@ class RetrievalEvalReport:
     title_keyword_hit_rate: float | None
     content_keyword_hit_rate: float | None
     reject_accuracy: float | None
+    average_top1_score: float | None = None
+    average_top2_gap: float | None = None
+    topic_breakdown: dict[str, dict] = field(default_factory=dict)
+    tag_breakdown: dict[str, dict] = field(default_factory=dict)
+    failure_reason_breakdown: dict[str, int] = field(default_factory=dict)
+    hard_cases: list[dict] = field(default_factory=list)
     results: list[RetrievalEvalCaseResult] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -112,5 +126,11 @@ class RetrievalEvalReport:
             "title_keyword_hit_rate": self.title_keyword_hit_rate,
             "content_keyword_hit_rate": self.content_keyword_hit_rate,
             "reject_accuracy": self.reject_accuracy,
+            "average_top1_score": self.average_top1_score,
+            "average_top2_gap": self.average_top2_gap,
+            "topic_breakdown": self.topic_breakdown,
+            "tag_breakdown": self.tag_breakdown,
+            "failure_reason_breakdown": self.failure_reason_breakdown,
+            "hard_cases": self.hard_cases,
             "results": [result.to_dict() for result in self.results],
         }

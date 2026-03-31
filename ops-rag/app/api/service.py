@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from app.api.schemas import AnswerReference, AskResponse
 from app.generation.providers import AnswerGenerator
 from app.ingest.pipeline import IngestPipeline
@@ -28,6 +30,11 @@ class KnowledgeBaseService:
         self.retrieval_service = retrieval_service
         self.answer_generator = answer_generator
 
+    def close(self) -> None:
+        store = getattr(self.retrieval_service, "store", None)
+        if store is not None and hasattr(store, "close"):
+            store.close()
+
     def rebuild_index(self) -> IngestionReport:
         chunks, report = self.ingest_pipeline.run()
         self.retrieval_service.rebuild_index(chunks)
@@ -41,6 +48,7 @@ class KnowledgeBaseService:
                 title_path=match.chunk.title_path,
                 score=match.score,
                 chunk_id=match.chunk.chunk_id,
+                preview=self._build_reference_preview(match.chunk.content),
             )
             for match in matches
         ]
@@ -59,3 +67,12 @@ class KnowledgeBaseService:
             references=references,
             prompt_preview=prompt_preview,
         )
+
+    def _build_reference_preview(self, content: str, limit: int = 220) -> str:
+        lines = content.splitlines()
+        if lines and lines[0].startswith("标题路径："):
+            content = "\n".join(lines[1:])
+        compact = re.sub(r"\s+", " ", content).strip()
+        if len(compact) <= limit:
+            return compact
+        return compact[: limit - 1].rstrip() + "…"
