@@ -7,9 +7,9 @@
 - 脱敏文档导入
 - 标题感知切片
 - 真实 embedding
-- 本地向量检索
+- dense / hybrid 本地检索
 - grounded answer 输出
-- 最小评测集回归
+- 第二版评测集回归
 - 本地可视化演示页
 
 ## 项目亮点
@@ -20,8 +20,12 @@
   使用 `FastEmbed + Qdrant`，不是占位 embedding，也不是假向量库。
 - `默认 grounded answer`
   默认基于检索证据返回答案，并附带引用来源，方便演示可解释性。
-- `自带最小评测`
-  内置 retrieval eval 数据集，可以跑回归，不只是展示一个 demo。
+- `自带检索评测`
+  内置 `retrieval_eval_v2.jsonl`，覆盖 Linux / Oracle / Data Guard / 越界拒答，可跑回归与模式对比。
+- `支持 dense / hybrid 对比`
+  可以在同一套评测集上直接比较 dense-only 与 hybrid 检索行为，方便讲优化思路。
+- `锁冲突只读回退`
+  当本地 Qdrant 被别的进程占用时，CLI 评测可退化为快照只读搜索，不会直接失效。
 - `本地可视化`
   提供 Streamlit 单页演示，便于课程展示、面试讲解和项目答辩。
 
@@ -31,15 +35,17 @@
 
 1. 文档导入、清洗、切片、建索引
 2. 真实 embedding 与本地持久化检索
-3. grounded answer 输出
-4. retrieval eval 回归
-5. 本地可视化页面
+3. dense / hybrid 检索模式
+4. grounded answer 输出
+5. OpenAI-compatible 真实生成接入
+6. retrieval eval 回归与模式对比
+7. 本地可视化页面
 
 当前还未纳入默认范围：
 
 - 多轮会话
 - 多 Agent 编排
-- hybrid search / rerank 深度优化
+- rerank 深度优化
 - answer-level 自动评测
 - 真实远程 LLM 的默认启用
 
@@ -115,6 +121,9 @@ python -m app.cli ask "前端首屏加载慢怎么优化" --pretty
 
 ```powershell
 python -m app.cli eval-retrieval --pretty
+python -m app.cli eval-retrieval --retrieval-mode dense --pretty
+python -m app.cli eval-retrieval --retrieval-mode hybrid --pretty
+python -m app.cli compare-retrieval --pretty
 ```
 
 ### 6. 启动本地演示页
@@ -129,6 +138,44 @@ python -m app.cli eval-retrieval --pretty
 python -m streamlit run app/ui/streamlit_app.py
 ```
 
+### 7. 可选：接入真实大模型生成
+
+项目默认还是 `extractive`，如果你想接入自己的 OpenAI-compatible 模型服务，推荐这样做：
+
+1. 复制环境模板
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. 在 `.env` 中填你自己的配置
+
+```env
+RAG_GENERATION_PROVIDER=openai_compatible
+RAG_GENERATION_MODEL=qwen3-max
+RAG_GENERATION_API_BASE=https://dashscope.aliyuncs.com/compatible-mode/v1
+DASHSCOPE_API_KEY=请填写你自己的密钥
+RAG_GENERATION_ENABLE_THINKING=true
+```
+
+也可以不用 `DASHSCOPE_API_KEY`，改为：
+
+```env
+RAG_GENERATION_API_KEY=请填写你自己的密钥
+```
+
+3. 重新运行问答
+
+```powershell
+python -m app.cli ask "如果要开启 ARCHIVELOG 最小步骤是什么" --pretty
+```
+
+注意：
+
+- 不要把真实密钥写进代码、README 或提交记录
+- `.env` 已被 `.gitignore` 忽略
+- 如果你曾在聊天、截图或日志里暴露过密钥，建议尽快去平台控制台轮换
+
 ## 推荐演示顺序
 
 1. 先重建索引
@@ -141,17 +188,23 @@ python -m streamlit run app/ui/streamlit_app.py
 
 - [快速开始说明](docs/quickstart_cn.md)
 - [公开演示手册](docs/demo_cn.md)
+- [模型接入说明](docs/generation_setup_cn.md)
+- [检索调优说明](docs/retrieval_tuning_v12_cn.md)
 
 ## 评测集
 
-当前仓库包含一个最小版 retrieval eval 数据集：
+当前仓库包含两套 retrieval eval 数据集：
 
-- 路径：`data/eval/retrieval_eval_v1.jsonl`
+- 路径：
+  - `data/eval/retrieval_eval_v1.jsonl`
+  - `data/eval/retrieval_eval_v2.jsonl`
 - 覆盖：
   - Linux 运维问题
   - Oracle 备份恢复问题
   - Data Guard 问题
   - 越界拒答问题
+
+当前默认使用 `v2`，共 `53` 条样本。
 
 ## 公开数据说明
 
@@ -171,12 +224,15 @@ python -m streamlit run app/ui/streamlit_app.py
 - [docs/quickstart_cn.md](docs/quickstart_cn.md)
 - [docs/demo_cn.md](docs/demo_cn.md)
 - [docs/open_source_release_cn.md](docs/open_source_release_cn.md)
+- [docs/generation_setup_cn.md](docs/generation_setup_cn.md)
+- [docs/retrieval_tuning_v12_cn.md](docs/retrieval_tuning_v12_cn.md)
 
 ## 已知限制
 
-- Qdrant 本地目录模式不适合多个独立进程并发访问
-- 当前评测集仍属于最小规模回归，不是完整 benchmark
-- 真实远程 LLM 生成能力在公开仓库中默认关闭
+- Qdrant 本地目录模式仍不适合多个独立进程并发写入
+- 当前已经支持“被占用时的只读快照回退”，但写入类操作仍需要独占本地向量目录
+- 当前评测集属于高质量小规模回归，不是完整 benchmark
+- 真实远程 LLM 生成能力默认关闭，启用后需要你自己提供兼容 OpenAI API 的模型配置与密钥
 
 ## 后续可扩展方向
 
